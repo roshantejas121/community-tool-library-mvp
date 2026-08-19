@@ -42,8 +42,14 @@ The implementation was verified with the following checks:
 
 The repository is structured for deployment as two services. The frontend can be deployed from `client/` on Vercel or Netlify with `VITE_API_BASE` set to the public backend URL. The backend can be deployed from `server/` on Render or Railway with `PORT` and `DATABASE_URL` configured. A hosted PostgreSQL connection string is intentionally not committed to source control.
 
-**Frontend Deployment Link:** To be added after a hosting account is connected.
+**Frontend Deployment Link:** Not published to a permanent hosting provider because no Vercel, Netlify, Render, Railway, or hosted PostgreSQL credentials were supplied. The client production build is verified and ready for deployment.
 
-**Backend Deployment Link:** To be added after a hosting account and PostgreSQL database are connected.
+**Backend Deployment Link:** Not published to a permanent hosting provider for the same reason. The API is verified locally and includes a PostgreSQL-compatible Prisma schema for deployment.
 
-The public source repository and pull request are the primary review artifacts. The video walkthrough demonstrates the working local API and client flow, including the core MVP transitions and the verification results above.
+**Public repository:** https://github.com/roshantejas121/community-tool-library-mvp
+
+**Pull request:** https://github.com/roshantejas121/community-tool-library-mvp/pull/1
+
+**Walkthrough video:** https://drive.google.com/file/d/1Km8Xzys0as_Qj-uHYBoYKb8LjJM1qTq4/view?usp=sharing
+
+The public source repository and pull request are the primary review artifacts. The video walkthrough demonstrates the investigation, core MVP behavior, state-transition rules, and verification results above.
