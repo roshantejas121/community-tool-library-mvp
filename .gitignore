@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+client/dist/
+server/data/tools.json
+server/data/tools.json.tmp
+.DS_Store
+npm-debug.log*
