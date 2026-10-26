@@ -1,23 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import './styles.css';
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:4000';
-
-async function api(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    headers: { 'content-type': 'application/json' },
-    ...options,
-    body: options.body ? JSON.stringify(options.body) : undefined
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(body.message || 'Request failed.');
-    error.details = body.errors || {};
-    throw error;
-  }
-  return body;
-}
-
+import { borrowTool, createTool, getTools, returnTool } from './services/api';
 function App() {
   const [tools, setTools] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -30,7 +14,7 @@ function App() {
   const loadTools = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api('/api/tools');
+      const data = await getTools();
       setTools(data.tools);
       setError('');
     } catch (requestError) {
@@ -53,7 +37,7 @@ function App() {
     setNotice('');
     setError('');
     try {
-      await api('/api/tools', { method: 'POST', body: form });
+      await createTool(form);
       setForm({ name: '', description: '', owner: '' });
       setNotice('Tool added to the community library.');
       await loadTools();
@@ -70,11 +54,11 @@ function App() {
       if (tool.status === 'available') {
         const borrower = (borrowers[tool.id] || '').trim();
         if (!borrower) throw new Error('Enter a borrower name before borrowing this tool.');
-        await api(`/api/tools/${tool.id}/borrow`, { method: 'PATCH', body: { borrower } });
+        await borrowTool(tool.id, borrower);
         setBorrowers((current) => ({ ...current, [tool.id]: '' }));
         setNotice(`${tool.name} is now borrowed by ${borrower}.`);
       } else {
-        await api(`/api/tools/${tool.id}/return`, { method: 'PATCH' });
+        await returnTool(tool.id);
         setNotice(`${tool.name} has been marked as returned.`);
       }
       await loadTools();

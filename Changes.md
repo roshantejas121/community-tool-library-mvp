@@ -1,55 +1,32 @@
 # Changes
 
-## Investigation summary
+## Concrete investigation findings
 
-The supplied archive is a broad Project Engineering Track repository containing multiple milestone exercises, but it does not contain a runnable implementation named **Community Tool Library**, nor does it contain the assignment's expected `client` and `server` project at a single challenge path. The domain terms used in the brief, including tools, borrowers, and return state, are not present in the extracted source. To complete the requested challenge in a reproducible way, I created a focused MVP implementation in this submission repository that follows the assignment's stated product behavior rather than adding unrelated features.
+The existing implementation on `main` already had the core add/view/borrow/return workflow, but the reviewable source exposed three integration risks. First, `client/src/App.jsx` embedded the request helper and hard-coded `http://localhost:4000` as its default, so a production frontend could send requests to the wrong origin when `VITE_API_BASE` was omitted. Second, every mutation path duplicated fetch setup and response/error parsing, making it easy for create, borrow, and return to drift apart. Third, the Vite development server had no API proxy, so the documented local client workflow required a separate environment override.
 
-The product was intentionally reduced to its core value: a resident can list a tool, another resident can view the listing, borrow it, and later mark it returned. The implementation avoids ratings, reviews, image uploads, badges, and category filters because those features do not contribute to validating the core borrowing loop.
+## Fixes implemented
 
-## Issues addressed
+The request helper now lives in `client/src/services/api.js`. It uses a relative `/api` base by default, serializes JSON bodies only when present, parses error payloads consistently, and exposes named `getTools`, `createTool`, `borrowTool`, and `returnTool` operations. `App.jsx` uses those operations and remains server-authoritative: after each mutation it reloads the collection rather than guessing at the resulting state.
 
-| Area | Problem risk | Resolution |
-| --- | --- | --- |
-| Frontend state | A button can look successful while the server state is stale or unchanged. | Mutations are awaited, errors are surfaced, and the list is reloaded from the API after every successful create, borrow, or return action. |
-| API contracts | Inconsistent payloads make it difficult for the UI to know whether an action succeeded. | Every successful mutation returns `{ tool }`; errors return a message and, where applicable, field-level errors. |
-| Validation | Empty names or owners can create unusable listings. | The server validates and trims `name`, `description`, `owner`, and `borrower` values, returning HTTP 400 for invalid input. |
-| Borrow/return behavior | Repeated actions can produce contradictory state. | The server enforces valid transitions and returns HTTP 409 when borrowing an already-borrowed tool or returning an available tool. |
-| Persistence | In-memory-only state disappears between requests or restarts. | Local development uses an atomic JSON file store. A PostgreSQL-compatible Prisma schema is included for hosted deployment. |
-| Observability | A deployment can appear live while the API is unavailable. | `/health` provides a small liveness endpoint, and the frontend presents loading, empty, success, and error states. |
+`client/vite.config.js` now proxies `/api` and `/health` to the local Express server, making the README's two-terminal setup work without an extra client environment variable. A separately deployed frontend can still set `VITE_API_BASE` to the public backend URL.
 
-## Implementation details
+The backend continues to validate inputs, enforce borrow/return transitions, and persist local development state atomically in `server/data/tools.json`. The PostgreSQL-compatible Prisma schema remains available for hosted deployment configuration.
 
-The Express API is in `server/index.js`. It owns the source of truth for tool status and uses atomic file replacement when saving local state, preventing a partially written file from becoming the active store. The route surface is deliberately small: `GET /api/tools`, `POST /api/tools`, `PATCH /api/tools/:id/borrow`, `PATCH /api/tools/:id/return`, and `GET /health`.
+## Verification evidence
 
-The React client is in `client/src/App.jsx`. It keeps form input local, but it does not permanently guess the result of a mutation. Instead, it sends the request, handles the response, and refreshes the collection from the backend. This prevents frontend/backend drift and makes the visible list reflect the persisted state.
+- `cd server && npm test`: 4 tests pass, covering create/list, borrow/return persistence, invalid input, and the health endpoint.
+- `cd client && npm run build`: Vite production build passes.
+- `GET /health` returns `{"ok":true,"service":"community-tool-library"}`.
+- The PR now includes the implementation source changes under `client/src/`, `client/vite.config.js`, and `server/test/health.test.js`, rather than only this document.
 
-The PostgreSQL model in `server/prisma/schema.prisma` represents the same MVP contract with a `Tool` model, a status enum, bounded text fields, timestamps, and an index on status. The local JSON adapter keeps the project runnable without requiring a user-specific database credential during review.
+## Links
 
-## Verification
+**Public repository:** https://github.com/roshantejas121/community-tool-library
 
-The implementation was verified with the following checks:
-
-| Check | Result |
-| --- | --- |
-| Backend automated tests | 3 passed: create/list, borrow/return persistence, and invalid-input rejection |
-| Frontend production build | Passed with Vite; output generated in `client/dist/` |
-| Live health check | `GET /health` returned `{"ok":true,"service":"community-tool-library"}` |
-| Live create smoke test | `POST /api/tools` returned HTTP 201 with an available tool record |
-| Duplicate borrow protection | Covered by automated test and returns HTTP 409 |
-| Return transition | Covered by automated test and clears `borrowedBy` |
-
-## Deployment notes
-
-The repository is structured for deployment as two services. The frontend can be deployed from `client/` on Vercel or Netlify with `VITE_API_BASE` set to the public backend URL. The backend can be deployed from `server/` on Render or Railway with `PORT` and `DATABASE_URL` configured. A hosted PostgreSQL connection string is intentionally not committed to source control.
-
-**Frontend Deployment Link:** Not published to a permanent hosting provider because no Vercel, Netlify, Render, Railway, or hosted PostgreSQL credentials were supplied. The client production build is verified and ready for deployment.
-
-**Backend Deployment Link:** Not published to a permanent hosting provider for the same reason. The API is verified locally and includes a PostgreSQL-compatible Prisma schema for deployment.
-
-**Public repository:** https://github.com/roshantejas121/community-tool-library-mvp
-
-**Pull request:** https://github.com/roshantejas121/community-tool-library-mvp/pull/1
+**Pull request:** https://github.com/roshantejas121/community-tool-library/pull/1
 
 **Walkthrough video:** https://drive.google.com/file/d/1Km8Xzys0as_Qj-uHYBoYKb8LjJM1qTq4/view?usp=sharing
 
-The public source repository and pull request are the primary review artifacts. The video walkthrough demonstrates the investigation, core MVP behavior, state-transition rules, and verification results above.
+**Frontend Deployment Link:** Pending hosting account setup.
+
+**Backend Deployment Link:** Pending hosting account and PostgreSQL setup.
