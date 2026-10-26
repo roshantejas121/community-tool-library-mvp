@@ -30,3 +30,16 @@ The backend continues to validate inputs, enforce borrow/return transitions, and
 **Frontend Deployment Link:** Pending hosting account setup.
 
 **Backend Deployment Link:** Pending hosting account and PostgreSQL setup.
+
+## Reviewability follow-up
+
+The first PR presentation made the implementation difficult to assess because the source existed in the branch's inherited base tree while the visible PR diff emphasized only documentation and a few incremental edits. To make the evidence direct, this follow-up adds `submission/`, a complete source snapshot containing the backend, frontend, API client, styles, package manifests, and automated API tests. It also adds the actual `walkthrough.mp4` file to the repository and links it from the README alongside the public Google Drive copy.
+
+The exact evaluator commands are:
+
+```bash
+cd server && npm install && npm test
+cd ../client && npm install && npm run build
+```
+
+No hosted deployment URL is claimed: the repository is public, the PR is open, the Drive file is link-viewable, and the application is reproducibly runnable locally. A Vercel/Render/Railway URL requires deployment credentials that were not supplied.
